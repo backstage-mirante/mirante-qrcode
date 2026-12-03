@@ -93,7 +93,7 @@ bun run check
 
 O `bun.lock` fica na versão 2 do formato (`"lockfileVersion": 2`), o padrão do Bun 1.4. Essa versão acrescenta duas verificações na leitura: um pacote npm resolvido para um tarball fora do registro configurado precisa trazer hash de integridade, e entradas de dependência git são validadas contra travessia de caminho.
 
-Para atualizar dependências, use `bun install`, `bun add` ou `bun update`. A Vercel reconhece a versão 2 do formato e instala com o Bun 1.4 da imagem de build, então o `vercel.json` usa `bun install` sem fixar versão. Uma ferramenta externa ainda lê somente até a versão 1 do formato:
+Para atualizar dependências, use `bun install`, `bun add` ou `bun update`. A imagem de build da Vercel traz o Bun 1.4.4 e não lê o `packageManager`, então o `vercel.json` roda o Bun 1.4.5 com `npx -y bun@1.4.5`. O `bunx bun@1.4.5` não serve: na Vercel, o Bun bloqueia o script de instalação do pacote `bun`, e o comando sai com código 1 sem mensagem. Ao trocar a versão do Bun, atualize o `packageManager` e o `vercel.json` juntos. Uma ferramenta externa ainda lê somente até a versão 1 do formato:
 
 - O Dependabot instala o Bun 1.3.14 e recusa o formato acima da versão 1, portanto qualquer job do ecossistema `bun` falharia sem abrir pull request. Por isso a entrada está pausada no `.github/dependabot.yml`, com a condição de reativação escrita no próprio arquivo. Enquanto isso, atualize as dependências com `bun update`; o passo `bun audit --audit-level=high` do CI continua apontando vulnerabilidades conhecidas, e as atualizações do ecossistema `github-actions` seguem ativas. O suporte depende do `dependabot-core` atualizar `ARG BUN_VERSION` e `MAX_SUPPORTED_LOCKFILE_VERSION` (contexto no PR dependabot/dependabot-core#15896).
 
@@ -101,7 +101,7 @@ Para atualizar dependências, use `bun install`, `bun add` ou `bun update`. A Ve
 
 1. Importe `backstage-mirante/mirante-qrcode` como um projeto na Vercel.
 2. Mantenha o diretório raiz do repositório.
-3. A Vercel lerá `vercel.json`, instalará com `bun install --frozen-lockfile`, executará `bun run build` e publicará `dist-web`.
+3. A Vercel lerá `vercel.json`, instalará com `npx -y bun@1.4.5 install --frozen-lockfile`, executará `npx -y bun@1.4.5 run build` e publicará `dist-web`.
 4. Vincule o domínio desejado quando o primeiro deploy estiver validado.
 
 Cada push na branch de produção gera uma versão nova. O Service Worker atualiza os arquivos do aplicativo automaticamente; os dados de entrada não passam pelos servidores da Vercel.

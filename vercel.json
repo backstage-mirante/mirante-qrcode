@@ -1,8 +1,8 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
-  "installCommand": "bunx bun@1.4.5 install --frozen-lockfile",
-  "buildCommand": "bunx bun@1.4.5 run build",
+  "installCommand": "npx -y bun@1.4.5 install --frozen-lockfile",
+  "buildCommand": "npx -y bun@1.4.5 run build",
   "outputDirectory": "dist-web",
   "rewrites": [
     {
