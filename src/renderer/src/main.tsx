@@ -5,6 +5,7 @@ import App from "./App"
 import "./styles/globals.css"
 
 const root = document.getElementById("root")
+
 if (!root) throw new Error("Elemento raiz não encontrado.")
 
 createRoot(root).render(

@@ -31,33 +31,45 @@ function isHex(value: string, lengths: readonly number[]): boolean {
 
 function passwordError(network: WifiNetwork): string | undefined {
   const { password, security } = network
+
   if (security === "nopass") return undefined
+
   if (password === "") return "Informe a senha da rede."
+
   if (security === "WPA") {
     if (isHex(password, [64])) return undefined
+
     if (!PRINTABLE_ASCII_PATTERN.test(password))
       return "A senha WPA aceita apenas letras sem acento, números e símbolos comuns."
+
     if (password.length < 8 || password.length > 63)
       return "A senha WPA precisa ter de 8 a 63 caracteres."
+
     return undefined
   }
+
   if (isHex(password, [10, 26])) return undefined
+
   if (
     PRINTABLE_ASCII_PATTERN.test(password) &&
     (password.length === 5 || password.length === 13)
   )
     return undefined
+
   return "A senha WEP precisa ter 5 ou 13 caracteres, ou 10 ou 26 dígitos hexadecimais."
 }
 
 /** Valida os campos antes de gerar o QR code; um objeto vazio indica rede válida. */
 export function validateWifiNetwork(network: WifiNetwork): WifiNetworkErrors {
   const errors: WifiNetworkErrors = {}
+
   if (network.ssid.trim() === "") errors.ssid = "Informe o nome da rede."
   else if (new TextEncoder().encode(network.ssid).length > MAX_SSID_BYTES)
     errors.ssid = "O nome da rede pode ter no máximo 32 bytes."
   const password = passwordError(network)
+
   if (password) errors.password = password
+
   return errors
 }
 
@@ -67,9 +79,12 @@ export function buildWifiPayload(network: WifiNetwork): string {
     `T:${network.security}`,
     `S:${escapeWifiValue(network.ssid)}`,
   ]
+
   if (network.security !== "nopass")
     fields.push(`P:${escapeWifiValue(network.password)}`)
+
   if (network.hidden) fields.push("H:true")
+
   return `WIFI:${fields.join(";")};;`
 }
 

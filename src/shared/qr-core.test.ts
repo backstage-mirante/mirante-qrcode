@@ -49,6 +49,7 @@ describe("parseManualContactEntries", () => {
     const manual = parseManualContactEntries([
       { name: "João da Silva", phone: "(11) 97355-8890" },
     ])
+
     const worksheet = parseWorksheetEntries(
       [
         ["Nome", "Celular"],
@@ -247,6 +248,7 @@ describe("validateManualUrls", () => {
     const urls = Array.from({ length: 501 }, (_, index) =>
       index % 2 === 0 ? "example.com" : "",
     )
+
     expect(validateManualUrls(urls)).toHaveLength(501)
   })
 })

@@ -43,6 +43,7 @@ export function SpreadsheetMappingPanel({
       .filter((sheet) => sheet.manualMappingRequired)
       .map((sheet) => ({ file, sheet })),
   )
+
   const analysisErrors = files.flatMap((file) =>
     file.spreadsheet?.error
       ? [{ file, message: file.spreadsheet.error }]
@@ -86,6 +87,7 @@ export function SpreadsheetMappingPanel({
             sheet.headerRows,
             sheet.mapping.headerRow,
           )
+
           const complete =
             sheet.mapping.ignored ||
             (sheet.mapping.nameColumn !== undefined &&
@@ -140,6 +142,7 @@ export function SpreadsheetMappingPanel({
                           sheet.headerRows,
                           Number(event.currentTarget.value),
                         )
+
                         if (!nextHeader) return
                         onChange(file.path, sheet.sheetName, {
                           headerRow: nextHeader.index,

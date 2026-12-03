@@ -24,6 +24,7 @@ export function PasteButton({
 
   useEffect(() => {
     mounted.current = true
+
     return () => {
       mounted.current = false
       window.clearTimeout(timer.current)
@@ -33,8 +34,10 @@ export function PasteButton({
   async function paste(): Promise<void> {
     try {
       const text = (await qrApp.readClipboardText()).trim()
+
       if (!mounted.current) return
       setFailed(false)
+
       if (text !== "") onPaste(text)
     } catch {
       if (!mounted.current) return

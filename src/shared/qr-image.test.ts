@@ -29,29 +29,38 @@ function decodePng(png: Uint8Array): DecodedPng {
   const height = view.getUint32(20)
   const data: Uint8Array[] = []
   let palette: Uint8Array = new Uint8Array()
+
   for (let offset = 8; offset < png.length; ) {
     const length = view.getUint32(offset)
     const type = String.fromCharCode(...png.subarray(offset + 4, offset + 8))
     const body = png.subarray(offset + 8, offset + 8 + length)
+
     if (type === "IDAT") data.push(body)
+
     if (type === "PLTE") palette = body
     offset += length + 12
   }
+
   const raw = inflateSync(Buffer.concat(data))
   const indexes = new Uint8Array(width * height)
+
   for (let row = 0; row < height; row += 1) {
     const filter = raw[row * (width + 1)]
+
     if (filter !== 2) throw new Error(`Filtro ${filter}`)
+
     for (let index = 0; index < width; index += 1) {
       const above = row > 0 ? indexes[(row - 1) * width + index] : 0
       indexes[row * width + index] = raw[row * (width + 1) + 1 + index] + above
     }
   }
+
   return {
     width,
     height,
     brightness: (x, y) => {
       const entry = indexes[y * width + x] * 3
+
       return palette[entry] + palette[entry + 1] + palette[entry + 2]
     },
   }
@@ -63,29 +72,37 @@ async function renderAndCompare(
   icon: QrBadgeIcon | undefined,
 ) {
   const png = decodePng(await renderQrPng(value, SIZE, icon))
+
   const { modules } = QRCode.create(value, {
     errorCorrectionLevel: icon ? "H" : "M",
   })
+
   const { edge, badge } = qrGeometry(modules.size, SIZE)
+
   const center = (index: number) =>
     Math.floor((edge(index) + edge(index + 1)) / 2)
 
   const mismatches: string[] = []
+
   for (let row = 0; row < modules.size; row += 1) {
     for (let column = 0; column < modules.size; column += 1) {
       const x = center(column)
       const y = center(row)
+
       const insideBadge =
         icon !== undefined &&
         x >= badge.x &&
         x < badge.x + badge.side &&
         y >= badge.y &&
         y < badge.y + badge.side
+
       const dark = png.brightness(x, y) < 383
+
       if (!insideBadge && dark !== Boolean(modules.get(row, column)))
         mismatches.push(`${row},${column}`)
     }
   }
+
   return { png, badge, mismatches }
 }
 
@@ -117,8 +134,10 @@ describe("renderQrPng", () => {
       "https://wa.me/5511973558890",
       "person",
     )
+
     expect(mismatches).toEqual([])
     const icon = insetSquare(badge, QR_ICON_RATIO)
+
     const pixel = (gridX: number, gridY: number) =>
       png.brightness(
         Math.floor(icon.x + (gridX * icon.side) / QR_ICON_GRID),
