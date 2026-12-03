@@ -27,13 +27,16 @@ interface ContactHint {
 function contactHint(contact: ManualContact): ContactHint | undefined {
   const name = contact.name.trim()
   const digits = contactPhoneDigits(contact.phone)
+
   if (name === "" && digits === "") return undefined
+
   if (name !== "" && (digits.length === 12 || digits.length === 13)) {
     return {
       text: `${sanitizeFilename(name)}.png · wa.me/${digits}`,
       warning: false,
     }
   }
+
   return {
     text: "Informe o nome e o celular com DDD para gerar este QR code.",
     warning: true,
@@ -60,6 +63,7 @@ export function ManualContacts({
   onGenerate,
 }: ManualContactsProps) {
   const fieldId = useId()
+
   const isEmpty = contacts.every(
     (contact) => contact.name.trim() === "" && contact.phone.trim() === "",
   )
@@ -82,6 +86,7 @@ export function ManualContacts({
 
   function submitOnShortcut(event: KeyboardEvent<HTMLInputElement>): void {
     if (event.key !== "Enter" || !(event.ctrlKey || event.metaKey)) return
+
     if (!canGenerate || disabled) return
     event.preventDefault()
     onGenerate()

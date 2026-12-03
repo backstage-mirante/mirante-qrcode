@@ -30,6 +30,7 @@ export function UrlComposer({
 }: UrlComposerProps) {
   function submitOnShortcut(event: KeyboardEvent<HTMLTextAreaElement>): void {
     if (event.key !== "Enter" || !(event.ctrlKey || event.metaKey)) return
+
     if (!canGenerate || disabled) return
     event.preventDefault()
     onGenerate()
@@ -41,6 +42,7 @@ export function UrlComposer({
       .map((line) => line.trim())
       .filter((line) => line !== "")
       .join("\n")
+
     if (pasted === "") return
     const current = value.replace(/\s+$/, "")
     onChange(current === "" ? pasted : `${current}\n${pasted}`)

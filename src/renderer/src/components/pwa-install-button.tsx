@@ -10,6 +10,7 @@ function isInstalled(): boolean {
 export function PwaInstallButton() {
   const [installPrompt, setInstallPrompt] =
     useState<BeforeInstallPromptEvent>()
+
   const [installed, setInstalled] = useState(isInstalled)
 
   useEffect(() => {
@@ -17,6 +18,7 @@ export function PwaInstallButton() {
       event.preventDefault()
       setInstallPrompt(event)
     }
+
     const markInstalled = (): void => {
       setInstalled(true)
       setInstallPrompt(undefined)
@@ -24,6 +26,7 @@ export function PwaInstallButton() {
 
     window.addEventListener("beforeinstallprompt", capturePrompt)
     window.addEventListener("appinstalled", markInstalled)
+
     return () => {
       window.removeEventListener("beforeinstallprompt", capturePrompt)
       window.removeEventListener("appinstalled", markInstalled)
@@ -37,11 +40,13 @@ export function PwaInstallButton() {
       window.alert(
         "No Microsoft Edge ou Google Chrome, abra o menu do navegador e escolha “Instalar Mirante QR”.",
       )
+
       return
     }
 
     await installPrompt.prompt()
     const choice = await installPrompt.userChoice
+
     if (choice.outcome === "accepted") setInstalled(true)
     setInstallPrompt(undefined)
   }

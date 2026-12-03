@@ -13,6 +13,7 @@ import {
 } from "@shared/qr-image"
 
 export const WIFI_QR_SIZES = [512, 1024, 2048, 4096] as const
+
 export type WifiQrSize = (typeof WIFI_QR_SIZES)[number]
 
 export type WifiQrPresetIcon = "wifi" | "lock" | "coffee" | "home" | "star"
@@ -67,6 +68,7 @@ function drawPresetIcon(
   context.lineWidth = QR_ICON_STROKE
   context.lineCap = "round"
   context.lineJoin = "round"
+
   for (const path of PRESET_ICON_PATHS[icon]) context.stroke(new Path2D(path))
   context.restore()
 }
@@ -99,6 +101,7 @@ export async function renderWifiQrPng(
   const { modules } = QRCode.create(payload, {
     errorCorrectionLevel: center.kind === "none" ? "M" : "H",
   })
+
   const count = modules.size
   const { edge, badge } = qrGeometry(count, size)
 
@@ -106,11 +109,13 @@ export async function renderWifiQrPng(
   canvas.width = size
   canvas.height = size
   const context = canvas.getContext("2d")
+
   if (!context) throw new Error("O navegador não permitiu desenhar o QR code.")
 
   context.fillStyle = QR_LIGHT_COLOR
   context.fillRect(0, 0, size, size)
   context.fillStyle = QR_DARK_COLOR
+
   for (let row = 0; row < count; row += 1) {
     for (let column = 0; column < count; column += 1) {
       if (!modules.get(row, column)) continue
@@ -131,6 +136,7 @@ export async function renderWifiQrPng(
       badge.side * QR_BADGE_RADIUS_RATIO,
     )
     context.fill()
+
     if (center.kind === "preset")
       drawPresetIcon(context, center.icon, insetSquare(badge, QR_ICON_RATIO))
     else drawImage(context, center.image, insetSquare(badge, IMAGE_RATIO))
@@ -147,10 +153,12 @@ export async function renderWifiQrPng(
 /** Lê uma imagem escolhida pelo usuário sem enviá-la para fora do dispositivo. */
 export async function loadLocalImage(file: File): Promise<HTMLImageElement> {
   const url = URL.createObjectURL(file)
+
   try {
     const image = new Image()
     image.src = url
     await image.decode()
+
     return image
   } catch {
     throw new Error("Não foi possível abrir a imagem. Use PNG, JPG, SVG ou WebP.")

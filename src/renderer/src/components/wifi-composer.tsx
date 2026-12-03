@@ -90,17 +90,21 @@ function Choice({ name, checked, disabled, onSelect, children }: ChoiceProps) {
 export function WifiComposer() {
   const fieldId = useId()
   const imageInput = useRef<HTMLInputElement>(null)
+
   const [network, setNetwork] = useState<WifiNetwork>({
     ssid: "",
     password: "",
     security: "WPA",
     hidden: false,
   })
+
   const [showPassword, setShowPassword] = useState(false)
+
   const [center, setCenter] = useState<WifiQrCenter>({
     kind: "preset",
     icon: "wifi",
   })
+
   const [imageName, setImageName] = useState<string>()
   const [size, setSize] = useState<WifiQrSize>(DEFAULT_SIZE)
   const [previewUrl, setPreviewUrl] = useState<string>()
@@ -108,6 +112,7 @@ export function WifiComposer() {
   const [error, setError] = useState<string>()
 
   const errors = validateWifiNetwork(network)
+
   const payload =
     errors.ssid || errors.password ? undefined : buildWifiPayload(network)
 
@@ -121,6 +126,7 @@ export function WifiComposer() {
       .catch((renderError: Error) => {
         if (active) setError(renderError.message)
       })
+
     return () => {
       active = false
     }
@@ -140,6 +146,7 @@ export function WifiComposer() {
 
   async function chooseImage(file: File | undefined): Promise<void> {
     if (!file) return
+
     try {
       setError(undefined)
       setCenter({ kind: "image", image: await loadLocalImage(file) })
@@ -155,6 +162,7 @@ export function WifiComposer() {
     if (!payload) return
     setDownloading(true)
     setError(undefined)
+
     try {
       const blob = await renderWifiQrPng(payload, size, center)
       downloadBlob(blob, wifiQrFilename(network.ssid, size))

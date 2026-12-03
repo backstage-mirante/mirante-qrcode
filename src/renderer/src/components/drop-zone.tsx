@@ -35,6 +35,7 @@ export function DropZone({ disabled, onBrowse, onDropFiles }: DropZoneProps) {
       onDragLeave={(event) => {
         event.preventDefault()
         dragCounter.current -= 1
+
         if (dragCounter.current === 0) setDragging(false)
       }}
       onDragOver={(event) => event.preventDefault()}

@@ -49,8 +49,10 @@ function base64(bytes: Uint8Array): string {
   // Blocos de 32 KiB evitam o limite de argumentos de String.fromCharCode.
   const chunkSize = 0x8000
   let binary = ""
+
   for (let index = 0; index < bytes.length; index += chunkSize)
     binary += String.fromCharCode(...bytes.subarray(index, index + chunkSize))
+
   return btoa(binary)
 }
 
@@ -64,6 +66,7 @@ export async function processQrFilesInBrowser({
 }: ProcessBrowserOptions): Promise<BrowserGenerationResult> {
   const manualUrls = validateManualUrls(urls ?? [])
   const manualContacts = validateManualContacts(contacts ?? [])
+
   if (
     files.length === 0 &&
     manualUrls.length === 0 &&
@@ -72,11 +75,13 @@ export async function processQrFilesInBrowser({
     throw new Error(
       "Selecione ao menos um arquivo, informe uma URL ou digite um contato.",
     )
+
   if (files.length > 100)
     throw new Error("Selecione no máximo 100 arquivos por vez.")
 
   const warnings: GenerationWarning[] = []
   const entries: QrEntry[] = []
+
   const mappings = new Map(
     spreadsheetMappings.map((mapping) => [
       `${mapping.path}\u0000${mapping.sheetName}`,
@@ -98,6 +103,7 @@ export async function processQrFilesInBrowser({
 
   for (const input of files) {
     const { file, path } = input
+
     try {
       if (/\.txt$/i.test(file.name)) {
         const parsed = parseTextEntries(await file.text(), file.name)
@@ -105,15 +111,19 @@ export async function processQrFilesInBrowser({
         warnings.push(...parsed.warnings)
       } else if (/\.xlsx$/i.test(file.name)) {
         const sheets = await readXlsxFile(file)
+
         for (const sheet of sheets) {
           const mapping = mappings.get(`${path}\u0000${sheet.sheet}`)
+
           if (mapping?.ignored) continue
+
           const parsed = parseWorksheetEntries(
             sheet.data,
             sheet.sheet,
             file.name,
             mapping,
           )
+
           entries.push(...parsed.entries)
           warnings.push(...parsed.warnings)
         }
@@ -143,11 +153,13 @@ export async function processQrFilesInBrowser({
 
   for (const [index, entry] of entries.entries()) {
     const filename = uniqueFilename(entry.filename, usedNames)
+
     const png = await renderQrPng(
       entry.value,
       QR_IMAGE_SIZE,
       badgeIconForValue(entry.value),
     )
+
     const previewDataUrl = `data:image/png;base64,${base64(png)}`
 
     zip.file(filename, png)
@@ -168,6 +180,7 @@ export async function processQrFilesInBrowser({
 
   const batchName = `QR-Codes_${timestamp(now)}`
   const zipFilename = `${batchName}.zip`
+
   const zipBlob = await zip.generateAsync({
     type: "blob",
     compression: "DEFLATE",

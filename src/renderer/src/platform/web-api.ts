@@ -14,6 +14,7 @@ import { downloadBlob } from "./download"
 import { processQrFilesInBrowser } from "./web-qr-service"
 
 const selectedFiles = new Map<string, File>()
+
 /** ZIP de cada lote desta sessão, pelo nome do lote. */
 const generatedArchives = new Map<string, Blob>()
 const progressListeners = new Set<(progress: GenerationProgress) => void>()
@@ -25,14 +26,17 @@ function kindFromName(name: string): InputKind {
 async function analyzeSpreadsheet(file: File): Promise<SpreadsheetAnalysis> {
   try {
     const workbook = await readXlsxFile(file)
+
     return {
       sheets: workbook.flatMap((sheet) => {
         const inspection = inspectWorksheetColumns(sheet.data)
+
         if (!inspection.hasTabularData) return []
 
         const suggested = inspection.headerRows.find(
           (row) => row.index === inspection.suggestedHeaderRow,
         )
+
         if (!suggested) return []
 
         return [
@@ -66,6 +70,7 @@ async function analyzeSpreadsheet(file: File): Promise<SpreadsheetAnalysis> {
 async function describeFile(file: File): Promise<InputFile> {
   const path = `web:${file.name}:${file.size}:${file.lastModified}`
   selectedFiles.set(path, file)
+
   return {
     path,
     name: file.name,
@@ -83,9 +88,11 @@ function supportedFiles(files: File[]): File[] {
 
 async function describeFiles(files: File[]): Promise<InputFile[]> {
   const described: InputFile[] = []
+
   for (const file of supportedFiles(files)) {
     described.push(await describeFile(file))
   }
+
   return described
 }
 
@@ -99,6 +106,7 @@ function downloadDataUrl(dataUrl: string, filename: string): void {
 async function readClipboardText(): Promise<string> {
   try {
     if (!navigator.clipboard?.readText) throw new Error()
+
     return await navigator.clipboard.readText()
   } catch {
     throw new Error("Não foi possível ler a área de transferência.")
@@ -137,8 +145,10 @@ function emitProgress(progress: GenerationProgress): void {
 async function generate(request: GenerateRequest): Promise<GenerationSummary> {
   const files = request.paths.flatMap((path) => {
     const file = selectedFiles.get(path)
+
     return file ? [{ path, file }] : []
   })
+
   const { summary, zipBlob } = await processQrFilesInBrowser({
     files,
     urls: request.urls,
@@ -146,8 +156,10 @@ async function generate(request: GenerateRequest): Promise<GenerationSummary> {
     spreadsheetMappings: request.spreadsheetMappings,
     onProgress: emitProgress,
   })
+
   generatedArchives.set(summary.batchName, zipBlob)
   downloadBlob(zipBlob, summary.zipFilename)
+
   return summary
 }
 
@@ -158,6 +170,7 @@ export const qrApp = {
   generate,
   downloadArchive: (summary: GenerationSummary): void => {
     const archive = generatedArchives.get(summary.batchName)
+
     if (!archive) throw new Error("O arquivo ZIP não está mais disponível.")
     downloadBlob(archive, summary.zipFilename)
   },
@@ -168,6 +181,7 @@ export const qrApp = {
     callback: (progress: GenerationProgress) => void,
   ): (() => void) => {
     progressListeners.add(callback)
+
     return () => progressListeners.delete(callback)
   },
 }

@@ -1,11 +1,13 @@
 import { defineConfig } from "oxlint"
 
 const antiSlopRules = {
+  "anti-slop/no-array-filter-map": "error",
   "anti-slop/no-chained-type-assertions": "error",
   "anti-slop/no-conditional-empty-object-spread": "error",
   "anti-slop/no-known-value-widening": "error",
   "anti-slop/no-module-mocking": "error",
   "anti-slop/no-object-parameters": "error",
+  "anti-slop/no-reduce-accumulator-copy": "error",
   "anti-slop/no-reflect-apply": "error",
   "anti-slop/no-reflect-get": "error",
   "anti-slop/no-runtime-typeof": "error",
@@ -15,7 +17,9 @@ const antiSlopRules = {
   "anti-slop/no-unknown-type-aliases": "error",
   "anti-slop/no-unsafe-dictionary-type": "error",
   "anti-slop/no-widen-then-assert": "error",
+  "anti-slop/require-readable-spacing": "error",
   "anti-slop/require-safety-comment-for-type-assertion": "error",
+  "oxc/no-accumulating-spread": "error",
 } as const
 
 export default defineConfig({

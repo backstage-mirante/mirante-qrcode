@@ -32,7 +32,9 @@ const NON_DIGIT_PATTERN = /\D/g
 
 function cellString(value: SpreadsheetCell): string {
   if (value === null) return ""
+
   if (value instanceof Date) return value.toISOString()
+
   return String(value)
 }
 
@@ -66,6 +68,7 @@ function safeUrl(rawValue: string): URL | undefined {
 
   try {
     const parsed = new URL(candidate)
+
     return parsed.protocol === "http:" || parsed.protocol === "https:"
       ? parsed
       : undefined
@@ -76,6 +79,7 @@ function safeUrl(rawValue: string): URL | undefined {
 
 function urlFilename(url: URL): string {
   const domain = url.hostname.replace(/^www\./i, "")
+
   const pathname = url.pathname
     .replace(/\.(html?|php|aspx?)$/i, "")
     .split("/")
@@ -94,6 +98,7 @@ export function parseTextEntries(
 
   for (const [index, rawLine] of content.split(/\r?\n/).entries()) {
     const line = rawLine.trim()
+
     if (!line || line.startsWith("#")) continue
 
     if (line.length > MAX_URL_LENGTH) {
@@ -105,6 +110,7 @@ export function parseTextEntries(
     }
 
     const url = safeUrl(line)
+
     if (!url) {
       warnings.push({
         sourceFile,
@@ -131,6 +137,7 @@ export function parseTextEntries(
 export function splitUrlLines(text: string): string[] {
   return text.split(/\r?\n/).map((rawLine) => {
     const line = rawLine.trim()
+
     return line.startsWith("#") ? "" : line
   })
 }
@@ -147,6 +154,7 @@ export function parseManualUrlEntries(lines: string[]): EntryParseResult {
 export function validateManualUrls(urls: string[]): string[] {
   const lines = splitUrlLines(urls.join("\n"))
   const candidates = lines.filter((line) => line.length > 0)
+
   if (candidates.length > MAX_MANUAL_URLS) {
     throw new Error(`Informe no máximo ${MAX_MANUAL_URLS} URLs por vez.`)
   }
@@ -157,13 +165,16 @@ export function validateManualUrls(urls: string[]): string[] {
 /** Somente dígitos, com o código do país 55. Retorna "" quando não há dígito. */
 export function contactPhoneDigits(raw: string): string {
   const digits = raw.replace(NON_DIGIT_PATTERN, "")
+
   if (!digits) return ""
+
   return digits.startsWith("55") ? digits : `55${digits}`
 }
 
 /** Máscara brasileira progressiva para o campo de telefone. */
 export function formatContactPhone(raw: string): string {
   const digits = raw.replace(NON_DIGIT_PATTERN, "").slice(0, 13)
+
   if (!digits) return ""
 
   const hasCountryCode = digits.length > 11
@@ -176,6 +187,7 @@ export function formatContactPhone(raw: string): string {
   if (nationalNumber.length <= 2) return `${prefix}(${areaCode}`
 
   const splitIndex = localNumber.length <= 8 ? 4 : 5
+
   const formattedLocal =
     localNumber.length <= splitIndex
       ? localNumber
@@ -192,6 +204,7 @@ function contactEntry(
 ): QrEntry | undefined {
   const normalizedName = name.trim()
   const phone = contactPhoneDigits(rawPhone)
+
   if (!normalizedName || phone.length < 12 || phone.length > 13) {
     return undefined
   }
@@ -213,9 +226,11 @@ export function parseManualContactEntries(
   for (const [index, contact] of contacts.entries()) {
     const name = contact.name.trim()
     const rawPhone = contact.phone.trim()
+
     if (!name && !rawPhone) continue
 
     const entry = contactEntry(name, rawPhone, MANUAL_CONTACT_SOURCE)
+
     if (entry) {
       entries.push(entry)
       continue
@@ -238,9 +253,11 @@ export function validateManualContacts(
     name: contact.name.slice(0, 200),
     phone: contact.phone.slice(0, 40),
   }))
+
   const candidates = rows.filter(
     (contact) => contact.name.trim() || contact.phone.trim(),
   )
+
   if (candidates.length > MAX_MANUAL_CONTACTS) {
     throw new Error(
       `Informe no máximo ${MAX_MANUAL_CONTACTS} contatos por vez.`,
@@ -276,6 +293,7 @@ function headerColumns(
 ) {
   return Array.from({ length: width }, (_, index) => {
     const value = cellString(row?.[index] ?? null).trim()
+
     return {
       index,
       label: `${columnLetter(index)} — ${value || "Sem título"}`,
@@ -293,6 +311,7 @@ export function inspectWorksheetColumns(
   rows: SheetData,
 ): WorksheetColumnInspection {
   const scannedRows = rows.slice(0, HEADER_SCAN_LIMIT)
+
   const width = scannedRows.reduce(
     (largest, row) => Math.max(largest, row.length),
     0,
@@ -302,21 +321,25 @@ export function inspectWorksheetColumns(
     .map((row, index): SpreadsheetHeaderRow | undefined => {
       const normalized = row.map(normalizeHeader)
       const nonEmpty = normalized.filter(Boolean)
+
       if (nonEmpty.length === 0) return undefined
 
       const detectedNameColumn = findColumn(normalized, [
         "NOME",
         "PRIMEIRO NOME",
       ])
+
       const detectedLastNameColumn = findColumn(normalized, [
         "SOBRENOME",
         "ULTIMO NOME",
       ])
+
       const detectedPhoneColumn = findColumn(normalized, [
         "CELULAR",
         "TELEFONE",
         "WHATSAPP",
       ])
+
       const preview = row
         .map((value) => cellString(value).trim())
         .filter(Boolean)
@@ -345,6 +368,7 @@ export function inspectWorksheetColumns(
         (candidate.detectedLastNameColumn === undefined ? 0 : 10) +
         candidate.columns.filter((column) => !column.label.endsWith("Sem título"))
           .length
+
       const bestScore = best
         ? (best.detectedNameColumn === undefined ? 0 : 100) +
           (best.detectedPhoneColumn === undefined ? 0 : 100) +
@@ -353,6 +377,7 @@ export function inspectWorksheetColumns(
             (column) => !column.label.endsWith("Sem título"),
           ).length
         : -1
+
       return score > bestScore ? candidate : best
     },
     undefined,
@@ -375,6 +400,7 @@ export function parseWorksheetEntries(
   const warnings: GenerationWarning[] = []
 
   let headerIndex = -1
+
   let columns:
     { firstName: number; lastName: number; phone: number } | undefined
 
@@ -413,23 +439,28 @@ export function parseWorksheetEntries(
       sourceFile,
       message: `Aba “${sheetName}” ignorada: colunas Nome e Celular não encontradas nas primeiras ${HEADER_SCAN_LIMIT} linhas.`,
     })
+
     return { entries, warnings }
   }
 
   for (let index = headerIndex + 1; index < rows.length; index += 1) {
     const row = rows[index] ?? []
     const firstName = cellString(row[columns.firstName]).trim()
+
     const lastName =
       columns.lastName >= 0 ? cellString(row[columns.lastName]).trim() : ""
+
     const rawPhone = cellString(row[columns.phone]).trim()
 
     if (!firstName && !rawPhone) continue
+
     const entry = contactEntry(
       firstName,
       rawPhone,
       sourceFile,
       `${firstName} ${lastName}`,
     )
+
     if (!entry) {
       warnings.push({
         sourceFile,
@@ -471,5 +502,6 @@ export function uniqueFilename(filename: string, used: Set<string>): string {
   }
 
   used.add(candidate.toLocaleLowerCase("pt-BR"))
+
   return candidate
 }

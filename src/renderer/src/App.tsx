@@ -39,16 +39,20 @@ const appVersion = import.meta.env.VITE_APP_VERSION ?? "—"
 
 function mergeFiles(current: InputFile[], incoming: InputFile[]): InputFile[] {
   const byPath = new Map(current.map((file) => [file.path.toLowerCase(), file]))
+
   for (const file of incoming) byPath.set(file.path.toLowerCase(), file)
+
   return Array.from(byPath.values()).slice(0, 100)
 }
 
 export default function App() {
   const [files, setFiles] = useState<InputFile[]>([])
   const [urlText, setUrlText] = useState("")
+
   const [contacts, setContacts] = useState<ManualContact[]>([
     { name: "", phone: "" },
   ])
+
   const [summary, setSummary] = useState<GenerationSummary>()
   const [progress, setProgress] = useState<GenerationProgress>()
   const [generating, setGenerating] = useState(false)
@@ -60,15 +64,19 @@ export default function App() {
     () => files.reduce((total, file) => total + file.size, 0),
     [files],
   )
+
   const urlLines = useMemo(() => splitUrlLines(urlText), [urlText])
   const urlParse = useMemo(() => parseManualUrlEntries(urlLines), [urlLines])
+
   const contactParse = useMemo(
     () => parseManualContactEntries(contacts),
     [contacts],
   )
+
   const progressPercent = progress
     ? (progress.completed / Math.max(progress.total, 1)) * 100
     : 0
+
   const hasPendingMappings = files.some((file) =>
     file.spreadsheet?.sheets.some(
       (sheet) =>
@@ -79,6 +87,7 @@ export default function App() {
           sheet.mapping.nameColumn === sheet.mapping.phoneColumn),
     ),
   )
+
   const canGenerate =
     (files.length > 0 ||
       urlParse.entries.length > 0 ||
@@ -93,6 +102,7 @@ export default function App() {
     setFiles((current) =>
       current.map((file) => {
         if (file.path !== filePath || !file.spreadsheet) return file
+
         return {
           ...file,
           spreadsheet: {
@@ -123,13 +133,17 @@ export default function App() {
   async function addDroppedFiles(dropped: File[]): Promise<void> {
     try {
       setError(undefined)
+
       const supported = dropped.filter((file) =>
         /\.(txt|xlsx)$/i.test(file.name),
       )
+
       if (supported.length === 0) {
         setError("Solte arquivos TXT ou XLSX.")
+
         return
       }
+
       const described = await qrApp.describeDroppedFiles(supported)
       setFiles((current) => mergeFiles(current, described))
     } catch (dropError) {
@@ -149,14 +163,18 @@ export default function App() {
     ) {
       return
     }
+
     if (hasPendingMappings) {
       setError("Confirme as colunas pendentes antes de gerar os QR codes.")
+
       return
     }
+
     setGenerating(true)
     setError(undefined)
     setSummary(undefined)
     setProgress({ completed: 0, total: 1, message: "Preparando arquivos…" })
+
     try {
       setSummary(
         await qrApp.generate({
