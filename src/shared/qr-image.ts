@@ -186,7 +186,7 @@ function pngChunk(type: string, data: Uint8Array): Uint8Array {
   return chunk
 }
 
-/** Codifica a tinta de 8 bits em PNG com paleta; roda no navegador, no Electron e no Node. */
+/** Codifica a tinta de 8 bits em PNG com paleta; roda no navegador e no Node dos testes. */
 async function encodePng(
   ink: Uint8Array,
   width: number,

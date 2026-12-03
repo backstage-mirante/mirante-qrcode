@@ -43,7 +43,6 @@ export interface BrowserInputFile {
 export interface BrowserGenerationResult {
   summary: GenerationSummary
   zipBlob: Blob
-  zipFilename: string
 }
 
 function base64(bytes: Uint8Array): string {
@@ -155,7 +154,6 @@ export async function processQrFilesInBrowser({
     items.push({
       id: crypto.randomUUID(),
       filename,
-      filePath: previewDataUrl,
       sourceFile: entry.sourceFile,
       encodedValue: entry.value,
       previewDataUrl,
@@ -177,13 +175,7 @@ export async function processQrFilesInBrowser({
   })
 
   return {
-    summary: {
-      outputDirectory: batchName,
-      zipPath: zipFilename,
-      items,
-      warnings,
-    },
+    summary: { batchName, zipFilename, items, warnings },
     zipBlob,
-    zipFilename,
   }
 }

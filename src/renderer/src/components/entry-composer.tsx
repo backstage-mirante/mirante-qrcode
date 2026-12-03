@@ -24,8 +24,6 @@ interface EntryComposerProps {
   contactEntries: QrEntry[]
   contactInvalidCount: number
   disabled?: boolean
-  /** A aba Wi-Fi existe apenas na versão web. */
-  wifiEnabled: boolean
   canGenerate: boolean
   onUrlChange: (value: string) => void
   onContactsChange: (contacts: ManualContact[]) => void
@@ -40,7 +38,6 @@ export function EntryComposer({
   contactEntries,
   contactInvalidCount,
   disabled,
-  wifiEnabled,
   canGenerate,
   onUrlChange,
   onContactsChange,
@@ -63,11 +60,9 @@ export function EntryComposer({
           <TabsTab value="manual">
             <IconUsers /> Manual
           </TabsTab>
-          {wifiEnabled && (
-            <TabsTab value="wifi">
-              <IconWifi /> Wi-Fi
-            </TabsTab>
-          )}
+          <TabsTab value="wifi">
+            <IconWifi /> Wi-Fi
+          </TabsTab>
           <TabsIndicator />
         </TabsList>
 
@@ -95,11 +90,9 @@ export function EntryComposer({
           />
         </TabsPanel>
 
-        {wifiEnabled && (
-          <TabsPanel keepMounted className="mt-4" value="wifi">
-            <WifiComposer />
-          </TabsPanel>
-        )}
+        <TabsPanel keepMounted className="mt-4" value="wifi">
+          <WifiComposer />
+        </TabsPanel>
       </Tabs>
     </section>
   )

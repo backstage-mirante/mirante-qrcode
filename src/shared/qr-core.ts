@@ -141,13 +141,10 @@ export function parseManualUrlEntries(lines: string[]): EntryParseResult {
 }
 
 /**
- * Guards untrusted renderer input: checks array shape and the count cap.
- * Returns the rows with their positions intact, or an empty list when the user
- * typed nothing usable.
+ * Applies the count cap to typed URLs. Returns the rows with their positions
+ * intact, or an empty list when the user typed nothing usable.
  */
 export function validateManualUrls(urls: string[]): string[] {
-  if (!Array.isArray(urls)) throw new Error("Lista de URLs inválida.")
-
   const lines = splitUrlLines(urls.join("\n"))
   const candidates = lines.filter((line) => line.length > 0)
   if (candidates.length > MAX_MANUAL_URLS) {
@@ -233,17 +230,13 @@ export function parseManualContactEntries(
   return { entries, warnings }
 }
 
-/** Valida a entrada não confiável do renderer e devolve as linhas nas posições originais. */
+/** Limita o tamanho dos campos e a quantidade de contatos, e devolve as linhas nas posições originais. */
 export function validateManualContacts(
   contacts: ManualContact[],
 ): ManualContact[] {
-  if (!Array.isArray(contacts)) {
-    throw new Error("Lista de contatos inválida.")
-  }
-
   const rows = contacts.map((contact) => ({
-    name: String(contact?.name ?? "").slice(0, 200),
-    phone: String(contact?.phone ?? "").slice(0, 40),
+    name: contact.name.slice(0, 200),
+    phone: contact.phone.slice(0, 40),
   }))
   const candidates = rows.filter(
     (contact) => contact.name.trim() || contact.phone.trim(),

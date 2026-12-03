@@ -1,30 +1,23 @@
 {
   "name": "mirante-qr",
   "version": "1.1.0",
-  "description": "Aplicativo desktop para geração de QR codes em lote.",
-  "main": "./out/main/index.js",
+  "description": "PWA para gerar QR codes em lote e QR codes de Wi-Fi no navegador.",
   "author": "Backstage Mirante",
   "license": "MIT",
   "packageManager": "bun@1.4.0",
   "type": "module",
   "scripts": {
-    "dev": "electron-vite dev",
-    "dev:web": "vite --config vite.web.config.ts",
+    "dev": "vite",
     "assets": "bun scripts/generate-assets.mjs",
-    "build": "bun run build:desktop",
-    "build:desktop": "bun scripts/clean-output.mjs && electron-vite build",
-    "build:web": "bun run assets && vite build --config vite.web.config.ts",
+    "build": "bun run assets && vite build",
     "typecheck": "tsc --noEmit",
     "lint": "oxlint .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "check": "bun run lint && bun run typecheck && bun run test && bun run build:desktop && bun run build:web",
-    "package:win": "bun run assets && bun run build && electron-builder --config electron-builder.config.cjs --win nsis --publish never",
-    "package:store": "bun run assets && bun run build && electron-builder --config electron-builder.config.cjs --win --dir --publish never && node scripts/package-msix.mjs"
+    "check": "bun run lint && bun run typecheck && bun run test && bun run build"
   },
   "devDependencies": {
     "@base-ui/react": "^1.9.0",
-    "@electron-toolkit/utils": "^4.0.0",
     "@oxlint/plugins": "1.96.0",
     "@tabler/icons-react": "^3.55.0",
     "@tailwindcss/vite": "^4.3.5",
@@ -36,14 +29,8 @@
     "@vitest/coverage-v8": "^5.1.2",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "electron": "^45.6.1",
-    "electron-builder": "^26.18.0",
-    "electron-updater": "^6.8.11",
-    "electron-vite": "^6.0.0",
-    "electron-windows-msix": "^2.0.4",
     "jszip": "^3.10.2",
     "oxlint": "1.96.0",
-    "png-to-ico": "^3.0.2",
     "qrcode": "^1.5.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -55,8 +42,5 @@
     "vite": "^8.4.1",
     "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.1.2"
-  },
-  "overrides": {
-    "tar": "^8.1.1"
   }
 }

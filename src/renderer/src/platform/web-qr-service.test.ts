@@ -14,7 +14,7 @@ describe("processQrFilesInBrowser", () => {
       now: new Date(2026, 7, 13, 12, 30, 0),
     })
 
-    expect(result.zipFilename).toBe("QR-Codes_2026-08-13_12-30-00.zip")
+    expect(result.summary.zipFilename).toBe("QR-Codes_2026-08-13_12-30-00.zip")
     expect(result.summary.items.map((item) => item.filename)).toEqual([
       "example.com.png",
       "example.com-2.png",

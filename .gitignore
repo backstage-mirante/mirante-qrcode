@@ -1,15 +1,8 @@
 node_modules/
-out/
 dist-web/
-release/
-release-msix/
 coverage/
 .vite/
 *.log
-
-build/icon.ico
-build/icon.png
-build/msix-assets/
 
 .env
 .env.*

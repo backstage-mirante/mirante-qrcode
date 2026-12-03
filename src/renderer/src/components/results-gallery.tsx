@@ -1,15 +1,15 @@
-import { IconFolderOpen, IconPackage, IconPhoto } from "@tabler/icons-react"
+import { IconDownload, IconPackage, IconPhoto } from "@tabler/icons-react"
 
 import { Badge } from "@renderer/components/ui/badge"
 import { Button } from "@renderer/components/ui/button"
-import type { GenerationSummary, RuntimePlatform } from "@shared/contracts"
+import { qrApp } from "@renderer/platform/web-api"
+import type { GenerationSummary } from "@shared/contracts"
 
 interface ResultsGalleryProps {
   summary: GenerationSummary
-  platform: RuntimePlatform
 }
 
-export function ResultsGallery({ platform, summary }: ResultsGalleryProps) {
+export function ResultsGallery({ summary }: ResultsGalleryProps) {
   return (
     <section className="mt-5 overflow-hidden rounded-2xl border border-emerald-400/15 bg-emerald-400/[.035]">
       <div className="flex flex-wrap items-center gap-3 border-b border-white/[.07] p-5">
@@ -19,7 +19,7 @@ export function ResultsGallery({ platform, summary }: ResultsGalleryProps) {
         <div className="min-w-0 flex-1">
           <h2 className="font-semibold text-white">Lote concluído</h2>
           <p className="truncate text-sm text-zinc-400">
-            {summary.outputDirectory}
+            {summary.batchName}
           </p>
         </div>
         <Badge variant="success">{summary.items.length} QR codes</Badge>
@@ -28,12 +28,10 @@ export function ResultsGallery({ platform, summary }: ResultsGalleryProps) {
         )}
         <Button
           variant="secondary"
-          onClick={() =>
-            void window.qrApp.openOutputDirectory(summary.outputDirectory)
-          }
+          onClick={() => qrApp.downloadArchive(summary)}
         >
-          <IconFolderOpen />
-          {platform === "web" ? "Baixar ZIP novamente" : "Abrir pasta"}
+          <IconDownload />
+          Baixar ZIP novamente
         </Button>
       </div>
 
@@ -43,7 +41,7 @@ export function ResultsGallery({ platform, summary }: ResultsGalleryProps) {
             key={item.id}
             type="button"
             className="group overflow-hidden rounded-xl border border-white/[.07] bg-[#111019] text-left transition hover:border-indigo-400/30 hover:bg-[#161421] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
-            onClick={() => void window.qrApp.revealFile(item.filePath)}
+            onClick={() => qrApp.downloadImage(item)}
           >
             <div className="aspect-square bg-white p-3">
               <img

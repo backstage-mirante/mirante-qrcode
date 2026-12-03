@@ -1,10 +1,11 @@
 import type {
+  GeneratedQrCode,
+  GenerateRequest,
   GenerationProgress,
+  GenerationSummary,
   InputFile,
   InputKind,
-  QrAppApi,
   SpreadsheetAnalysis,
-  UpdateState,
 } from "@shared/contracts"
 import { inspectWorksheetColumns } from "@shared/qr-core"
 import readXlsxFile from "read-excel-file/browser"
@@ -13,9 +14,9 @@ import { downloadBlob } from "./download"
 import { processQrFilesInBrowser } from "./web-qr-service"
 
 const selectedFiles = new Map<string, File>()
-const generatedArchives = new Map<string, { blob: Blob; filename: string }>()
+/** ZIP de cada lote desta sessão, pelo nome do lote. */
+const generatedArchives = new Map<string, Blob>()
 const progressListeners = new Set<(progress: GenerationProgress) => void>()
-const updateListeners = new Set<(state: UpdateState) => void>()
 
 function kindFromName(name: string): InputKind {
   return /\.txt$/i.test(name) ? "txt" : "xlsx"
@@ -133,64 +134,40 @@ function emitProgress(progress: GenerationProgress): void {
   for (const listener of progressListeners) listener(progress)
 }
 
-function emitUpdate(state: UpdateState): void {
-  for (const listener of updateListeners) listener(state)
+async function generate(request: GenerateRequest): Promise<GenerationSummary> {
+  const files = request.paths.flatMap((path) => {
+    const file = selectedFiles.get(path)
+    return file ? [{ path, file }] : []
+  })
+  const { summary, zipBlob } = await processQrFilesInBrowser({
+    files,
+    urls: request.urls,
+    contacts: request.contacts,
+    spreadsheetMappings: request.spreadsheetMappings,
+    onProgress: emitProgress,
+  })
+  generatedArchives.set(summary.batchName, zipBlob)
+  downloadBlob(zipBlob, summary.zipFilename)
+  return summary
 }
 
-export const webQrApp: QrAppApi = {
-  getAppInfo: async () => ({
-    version: import.meta.env.VITE_APP_VERSION ?? "web",
-    packaged: true,
-    defaultOutputDirectory: "Download automático do navegador",
-    platform: "web",
-  }),
+/** Operações que a interface usa; tudo roda no navegador, sem envio de arquivos. */
+export const qrApp = {
   selectFiles,
   describeDroppedFiles: describeFiles,
-  selectOutputDirectory: async () => "Download automático do navegador",
-  generate: async (request) => {
-    const files = request.paths.flatMap((path) => {
-      const file = selectedFiles.get(path)
-      return file ? [{ path, file }] : []
-    })
-    const result = await processQrFilesInBrowser({
-      files,
-      urls: request.urls,
-      contacts: request.contacts,
-      spreadsheetMappings: request.spreadsheetMappings,
-      onProgress: emitProgress,
-    })
-    generatedArchives.set(result.summary.outputDirectory, {
-      blob: result.zipBlob,
-      filename: result.zipFilename,
-    })
-    downloadBlob(result.zipBlob, result.zipFilename)
-    return result.summary
-  },
-  openOutputDirectory: async (directory) => {
-    const archive = generatedArchives.get(directory)
+  generate,
+  downloadArchive: (summary: GenerationSummary): void => {
+    const archive = generatedArchives.get(summary.batchName)
     if (!archive) throw new Error("O arquivo ZIP não está mais disponível.")
-    downloadBlob(archive.blob, archive.filename)
+    downloadBlob(archive, summary.zipFilename)
   },
-  revealFile: async (filePath) => {
-    downloadDataUrl(filePath, "qrcode.png")
-  },
+  downloadImage: (item: GeneratedQrCode): void =>
+    downloadDataUrl(item.previewDataUrl, item.filename),
   readClipboardText,
-  checkForUpdates: async () => {
-    emitUpdate({ status: "checking" })
-    const registration = await navigator.serviceWorker?.getRegistration()
-    await registration?.update()
-    const state = { status: "not-available" } satisfies UpdateState
-    emitUpdate(state)
-    return state
-  },
-  downloadUpdate: async () => undefined,
-  installUpdate: async () => window.location.reload(),
-  onGenerationProgress: (callback) => {
+  onGenerationProgress: (
+    callback: (progress: GenerationProgress) => void,
+  ): (() => void) => {
     progressListeners.add(callback)
     return () => progressListeners.delete(callback)
-  },
-  onUpdateState: (callback) => {
-    updateListeners.add(callback)
-    return () => updateListeners.delete(callback)
   },
 }

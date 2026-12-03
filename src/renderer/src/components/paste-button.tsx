@@ -2,6 +2,7 @@ import { IconClipboard } from "@tabler/icons-react"
 import { useEffect, useRef, useState } from "react"
 
 import { Button } from "@renderer/components/ui/button"
+import { qrApp } from "@renderer/platform/web-api"
 
 const clipboardError = "Não foi possível ler a área de transferência."
 const errorTimeoutMs = 4_000
@@ -31,7 +32,7 @@ export function PasteButton({
 
   async function paste(): Promise<void> {
     try {
-      const text = (await window.qrApp.readClipboardText()).trim()
+      const text = (await qrApp.readClipboardText()).trim()
       if (!mounted.current) return
       setFailed(false)
       if (text !== "") onPaste(text)
