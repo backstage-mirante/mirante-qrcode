@@ -76,7 +76,7 @@ A senha WPA precisa ter de 8 a 63 caracteres sem acento, ou 64 dígitos hexadeci
 
 ## Desenvolvimento
 
-Use Bun 1.4 como gerenciador de pacotes. O Vite e o Vitest rodam sobre o Node.js 24 (`.nvmrc`).
+Use Bun 1.4.5 (`packageManager` do `package.json`) como gerenciador de pacotes. O Vite e o Vitest rodam sobre o Node.js 26 LTS (`.nvmrc`).
 
 ```bash
 bun install
