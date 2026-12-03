@@ -9,6 +9,7 @@ import type {
 import { inspectWorksheetColumns } from "@shared/qr-core"
 import readXlsxFile from "read-excel-file/browser"
 
+import { downloadBlob } from "./download"
 import { processQrFilesInBrowser } from "./web-qr-service"
 
 const selectedFiles = new Map<string, File>()
@@ -85,15 +86,6 @@ async function describeFiles(files: File[]): Promise<InputFile[]> {
     described.push(await describeFile(file))
   }
   return described
-}
-
-function downloadBlob(blob: Blob, filename: string): void {
-  const url = URL.createObjectURL(blob)
-  const anchor = document.createElement("a")
-  anchor.href = url
-  anchor.download = filename
-  anchor.click()
-  window.setTimeout(() => URL.revokeObjectURL(url), 5_000)
 }
 
 function downloadDataUrl(dataUrl: string, filename: string): void {

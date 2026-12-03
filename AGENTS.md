@@ -25,5 +25,6 @@
 - Processing must remain local; never upload input files.
 - The PWA must produce a local ZIP download and remain usable offline after its first load.
 - Preserve TXT and spreadsheet compatibility.
+- The Wi-Fi tab exists only in the PWA. It draws a single PNG with the browser canvas in `src/renderer/src/platform/wifi-qr-image.ts`; the payload rules live in `src/shared/wifi-qr.ts`.
 - A GitHub release is incomplete without the installer, blockmap and `latest.yml`.
 - Store builds must remain MSIX packages and let Microsoft Store manage updates.

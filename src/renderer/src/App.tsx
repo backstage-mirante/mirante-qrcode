@@ -311,6 +311,7 @@ export default function App() {
               urlEntries={urlParse.entries}
               urlInvalidCount={urlParse.warnings.length}
               urlText={urlText}
+              wifiEnabled={appInfo?.platform === "web"}
               onContactsChange={setContacts}
               onGenerate={() => void generate()}
               onUrlChange={setUrlText}

@@ -73,6 +73,22 @@ O nome do arquivo PNG vem do nome normalizado: acentos e caracteres proibidos pe
 
 O limite é de 500 contatos por lote. Blocos totalmente vazios são ignorados sem aviso; blocos sem nome ou com celular incompleto geram um aviso com a posição do contato na lista.
 
+### QR code de Wi-Fi (somente na versão web)
+
+Abra a aba **Wi-Fi** para criar um QR code que conecta o celular à rede sem digitar a senha. A câmera do Android e do iPhone reconhece o código.
+
+1. Digite o **Nome da rede**, por exemplo `MIRANTE-VISITANTE`.
+2. Escolha a **Segurança**: WPA/WPA2/WPA3, WEP ou Sem senha.
+3. Digite a **Senha**. O botão com o ícone de olho mostra ou oculta a senha.
+4. Marque **Rede oculta** se a rede não aparecer na lista de redes do celular.
+5. Escolha o **Ícone no centro**: Wi-Fi, Cadeado, Café, Casa, Estrela, uma imagem do seu computador (PNG, JPG, SVG ou WebP) ou nenhum ícone.
+6. Escolha a **Resolução do PNG**: 512, 1024, 2048 ou 4096 pixels de lado.
+7. Confira a prévia e clique em **Baixar PNG**.
+
+O arquivo recebe o nome `Wi-Fi-<rede>-<resolução>px.png`. Com um ícone no centro, o código usa o nível de correção de erro mais alto (H), e o ícone cobre cerca de 5% da área. A senha e a imagem ficam no navegador; nada é enviado para a internet.
+
+A senha WPA precisa ter de 8 a 63 caracteres sem acento, ou 64 dígitos hexadecimais. A chave WEP precisa ter 5 ou 13 caracteres, ou 10 ou 26 dígitos hexadecimais. O nome da rede aceita até 32 bytes.
+
 ## Desenvolvimento
 
 Node.js 24 continua obrigatório para as ferramentas do Electron. Bun 1.4 é o gerenciador de pacotes usado no desenvolvimento; nenhum dos dois é necessário para quem instala a aplicação.
