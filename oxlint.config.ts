@@ -64,14 +64,7 @@ export default defineConfig({
       },
     },
     {
-      files: [
-        "electron-builder.config.cjs",
-        "electron.vite.config.ts",
-        "scripts/**/*.mjs",
-        "src/main/**/*.ts",
-        "src/preload/**/*.ts",
-        "vitest.config.ts",
-      ],
+      files: ["scripts/**/*.mjs", "vitest.config.ts"],
       env: {
         node: true,
       },

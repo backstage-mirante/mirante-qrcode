@@ -1,5 +1,4 @@
 import JSZip from "jszip"
-import QRCode from "qrcode"
 import readXlsxFile from "read-excel-file/browser"
 
 import type {
@@ -10,6 +9,11 @@ import type {
   ManualContact,
   SpreadsheetMappingRequest,
 } from "@shared/contracts"
+import {
+  badgeIconForValue,
+  QR_IMAGE_SIZE,
+  renderQrPng,
+} from "@shared/qr-image"
 import {
   parseManualContactEntries,
   parseManualUrlEntries,
@@ -39,17 +43,15 @@ export interface BrowserInputFile {
 export interface BrowserGenerationResult {
   summary: GenerationSummary
   zipBlob: Blob
-  zipFilename: string
 }
 
-function pngBytes(dataUrl: string): Uint8Array {
-  const encoded = dataUrl.slice(dataUrl.indexOf(",") + 1)
-  const binary = atob(encoded)
-  const bytes = new Uint8Array(binary.length)
-  for (let index = 0; index < binary.length; index += 1) {
-    bytes[index] = binary.charCodeAt(index)
-  }
-  return bytes
+function base64(bytes: Uint8Array): string {
+  // Blocos de 32 KiB evitam o limite de argumentos de String.fromCharCode.
+  const chunkSize = 0x8000
+  let binary = ""
+  for (let index = 0; index < bytes.length; index += chunkSize)
+    binary += String.fromCharCode(...bytes.subarray(index, index + chunkSize))
+  return btoa(binary)
 }
 
 export async function processQrFilesInBrowser({
@@ -141,18 +143,17 @@ export async function processQrFilesInBrowser({
 
   for (const [index, entry] of entries.entries()) {
     const filename = uniqueFilename(entry.filename, usedNames)
-    const previewDataUrl = await QRCode.toDataURL(entry.value, {
-      errorCorrectionLevel: "M",
-      margin: 4,
-      width: 768,
-      color: { dark: "#111827", light: "#FFFFFF" },
-    })
+    const png = await renderQrPng(
+      entry.value,
+      QR_IMAGE_SIZE,
+      badgeIconForValue(entry.value),
+    )
+    const previewDataUrl = `data:image/png;base64,${base64(png)}`
 
-    zip.file(filename, pngBytes(previewDataUrl))
+    zip.file(filename, png)
     items.push({
       id: crypto.randomUUID(),
       filename,
-      filePath: previewDataUrl,
       sourceFile: entry.sourceFile,
       encodedValue: entry.value,
       previewDataUrl,
@@ -174,13 +175,7 @@ export async function processQrFilesInBrowser({
   })
 
   return {
-    summary: {
-      outputDirectory: batchName,
-      zipPath: zipFilename,
-      items,
-      warnings,
-    },
+    summary: { batchName, zipFilename, items, warnings },
     zipBlob,
-    zipFilename,
   }
 }

@@ -1,4 +1,4 @@
-import { IconLink, IconUsers } from "@tabler/icons-react"
+import { IconLink, IconUsers, IconWifi } from "@tabler/icons-react"
 import { useState } from "react"
 
 import { ManualContacts } from "@renderer/components/manual-contacts"
@@ -10,10 +10,11 @@ import {
   TabsTab,
 } from "@renderer/components/ui/tabs"
 import { UrlComposer } from "@renderer/components/url-composer"
+import { WifiComposer } from "@renderer/components/wifi-composer"
 import type { ManualContact } from "@shared/contracts"
 import type { QrEntry } from "@shared/qr-core"
 
-type ComposerTab = "url" | "manual"
+type ComposerTab = "url" | "manual" | "wifi"
 
 interface EntryComposerProps {
   urlText: string
@@ -48,7 +49,9 @@ export function EntryComposer({
     <section className="mt-4 rounded-2xl border border-white/[.08] bg-white/[.035] p-4">
       <Tabs
         value={tab}
-        onValueChange={(next) => setTab(next === "manual" ? "manual" : "url")}
+        onValueChange={(next) =>
+          setTab(next === "manual" || next === "wifi" ? next : "url")
+        }
       >
         <TabsList aria-label="Forma de entrada">
           <TabsTab value="url">
@@ -56,6 +59,9 @@ export function EntryComposer({
           </TabsTab>
           <TabsTab value="manual">
             <IconUsers /> Manual
+          </TabsTab>
+          <TabsTab value="wifi">
+            <IconWifi /> Wi-Fi
           </TabsTab>
           <TabsIndicator />
         </TabsList>
@@ -82,6 +88,10 @@ export function EntryComposer({
             onChange={onContactsChange}
             onGenerate={onGenerate}
           />
+        </TabsPanel>
+
+        <TabsPanel keepMounted className="mt-4" value="wifi">
+          <WifiComposer />
         </TabsPanel>
       </Tabs>
     </section>

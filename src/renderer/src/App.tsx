@@ -7,7 +7,6 @@ import {
   IconFileText,
   IconFolder,
   IconQrcode,
-  IconRefresh,
   IconTrash,
   IconX,
 } from "@tabler/icons-react"
@@ -21,15 +20,13 @@ import { SpreadsheetMappingPanel } from "@renderer/components/spreadsheet-mappin
 import { Badge } from "@renderer/components/ui/badge"
 import { Button } from "@renderer/components/ui/button"
 import { Progress } from "@renderer/components/ui/progress"
-import { UpdateBanner } from "@renderer/components/update-banner"
 import { formatBytes } from "@renderer/lib/utils"
+import { qrApp } from "@renderer/platform/web-api"
 import type {
-  AppInfo,
   GenerationProgress,
   GenerationSummary,
   InputFile,
   ManualContact,
-  UpdateState,
   WorksheetColumnMapping,
 } from "@shared/contracts"
 import {
@@ -38,6 +35,8 @@ import {
   splitUrlLines,
 } from "@shared/qr-core"
 
+const appVersion = import.meta.env.VITE_APP_VERSION ?? "—"
+
 function mergeFiles(current: InputFile[], incoming: InputFile[]): InputFile[] {
   const byPath = new Map(current.map((file) => [file.path.toLowerCase(), file]))
   for (const file of incoming) byPath.set(file.path.toLowerCase(), file)
@@ -45,33 +44,17 @@ function mergeFiles(current: InputFile[], incoming: InputFile[]): InputFile[] {
 }
 
 export default function App() {
-  const [appInfo, setAppInfo] = useState<AppInfo>()
   const [files, setFiles] = useState<InputFile[]>([])
   const [urlText, setUrlText] = useState("")
   const [contacts, setContacts] = useState<ManualContact[]>([
     { name: "", phone: "" },
   ])
-  const [outputDirectory, setOutputDirectory] = useState("")
   const [summary, setSummary] = useState<GenerationSummary>()
   const [progress, setProgress] = useState<GenerationProgress>()
   const [generating, setGenerating] = useState(false)
   const [error, setError] = useState<string>()
-  const [updateState, setUpdateState] = useState<UpdateState>({
-    status: "idle",
-  })
 
-  useEffect(() => {
-    void window.qrApp.getAppInfo().then((info) => {
-      setAppInfo(info)
-      setOutputDirectory(info.defaultOutputDirectory)
-    })
-    const stopProgress = window.qrApp.onGenerationProgress(setProgress)
-    const stopUpdates = window.qrApp.onUpdateState(setUpdateState)
-    return () => {
-      stopProgress()
-      stopUpdates()
-    }
-  }, [])
+  useEffect(() => qrApp.onGenerationProgress(setProgress), [])
 
   const totalSize = useMemo(
     () => files.reduce((total, file) => total + file.size, 0),
@@ -100,7 +83,6 @@ export default function App() {
     (files.length > 0 ||
       urlParse.entries.length > 0 ||
       contactParse.entries.length > 0) &&
-    Boolean(outputDirectory) &&
     !hasPendingMappings
 
   function updateWorksheetMapping(
@@ -127,7 +109,7 @@ export default function App() {
   async function browse(): Promise<void> {
     try {
       setError(undefined)
-      const selected = await window.qrApp.selectFiles()
+      const selected = await qrApp.selectFiles()
       setFiles((current) => mergeFiles(current, selected))
     } catch (browseError) {
       setError(
@@ -148,7 +130,7 @@ export default function App() {
         setError("Solte arquivos TXT ou XLSX.")
         return
       }
-      const described = await window.qrApp.describeDroppedFiles(supported)
+      const described = await qrApp.describeDroppedFiles(supported)
       setFiles((current) => mergeFiles(current, described))
     } catch (dropError) {
       setError(
@@ -157,11 +139,6 @@ export default function App() {
           : "Ocorreu um erro inesperado.",
       )
     }
-  }
-
-  async function chooseOutput(): Promise<void> {
-    const selected = await window.qrApp.selectOutputDirectory()
-    if (selected) setOutputDirectory(selected)
   }
 
   async function generate(): Promise<void> {
@@ -182,11 +159,10 @@ export default function App() {
     setProgress({ completed: 0, total: 1, message: "Preparando arquivos…" })
     try {
       setSummary(
-        await window.qrApp.generate({
+        await qrApp.generate({
           paths: files.map((file) => file.path),
           urls: urlLines,
           contacts,
-          outputRoot: outputDirectory,
           spreadsheetMappings: files.flatMap((file) =>
             (file.spreadsheet?.sheets ?? []).map((sheet) => ({
               path: file.path,
@@ -230,29 +206,13 @@ export default function App() {
             </div>
           </div>
           <div className="ml-auto flex items-center gap-2">
-            <Badge variant="neutral">v{appInfo?.version ?? "—"}</Badge>
-            {appInfo?.platform === "web" && <PwaInstallButton />}
-            {appInfo?.platform !== "web" && (
-              <Button
-                aria-label="Verificar atualizações"
-                size="icon"
-                variant="ghost"
-                onClick={() => void window.qrApp.checkForUpdates()}
-              >
-                <IconRefresh />
-              </Button>
-            )}
+            <Badge variant="neutral">v{appVersion}</Badge>
+            <PwaInstallButton />
           </div>
         </div>
       </header>
 
       <main className="relative mx-auto max-w-6xl px-6 py-8">
-        <UpdateBanner
-          state={updateState}
-          onDownload={() => void window.qrApp.downloadUpdate()}
-          onInstall={() => void window.qrApp.installUpdate()}
-        />
-
         <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
             <Badge>Gerador em lote</Badge>
@@ -316,12 +276,10 @@ export default function App() {
               onUrlChange={setUrlText}
             />
 
-            {appInfo?.platform === "web" && (
-              <SpreadsheetMappingPanel
-                files={files}
-                onChange={updateWorksheetMapping}
-              />
-            )}
+            <SpreadsheetMappingPanel
+              files={files}
+              onChange={updateWorksheetMapping}
+            />
 
             {error && (
               <div className="mt-4 flex items-start gap-3 rounded-xl border border-rose-400/20 bg-rose-400/[.08] p-4 text-sm text-rose-200">
@@ -336,12 +294,7 @@ export default function App() {
               </div>
             )}
 
-            {summary && (
-              <ResultsGallery
-                platform={appInfo?.platform ?? "desktop"}
-                summary={summary}
-              />
-            )}
+            {summary && <ResultsGallery summary={summary} />}
           </div>
 
           <aside className="space-y-4">
@@ -407,28 +360,14 @@ export default function App() {
             <section className="rounded-2xl border border-white/[.08] bg-white/[.035] p-4">
               <div className="flex items-center gap-2 text-sm font-semibold text-white">
                 <IconFolder className="text-indigo-300" size={18} />
-                {appInfo?.platform === "web"
-                  ? "Entrega do lote"
-                  : "Pasta de destino"}
+                Entrega do lote
               </div>
               <p className="mt-3 break-all rounded-xl border border-white/[.06] bg-black/10 p-3 text-xs leading-5 text-zinc-400">
-                {outputDirectory || "Carregando…"}
+                Download automático do navegador
               </p>
-              {appInfo?.platform !== "web" && (
-                <Button
-                  className="mt-3 w-full"
-                  disabled={generating}
-                  variant="secondary"
-                  onClick={() => void chooseOutput()}
-                >
-                  Alterar pasta
-                </Button>
-              )}
-              {appInfo?.platform === "web" && (
-                <p className="mt-3 text-[11px] leading-5 text-zinc-500">
-                  O navegador baixa um único arquivo ZIP com todos os QR codes.
-                </p>
-              )}
+              <p className="mt-3 text-[11px] leading-5 text-zinc-500">
+                O navegador baixa um único arquivo ZIP com todos os QR codes.
+              </p>
             </section>
 
             {generating ? (
