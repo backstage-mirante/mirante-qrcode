@@ -76,7 +76,7 @@ A senha WPA precisa ter de 8 a 63 caracteres sem acento, ou 64 dígitos hexadeci
 
 ## Desenvolvimento
 
-Use Bun 1.4.5 (`packageManager` do `package.json`) como gerenciador de pacotes. O Vite e o Vitest rodam sobre o Node.js 26 LTS (`.nvmrc`).
+Use Bun 1.4.5 (`packageManager` do `package.json`) como gerenciador de pacotes. O Vite e o Vitest rodam sobre o Node.js 26 LTS. O CI lê a versão do `.nvmrc`, e a Vercel lê o `engines.node` do `package.json`, que tem prioridade sobre a configuração do projeto na Vercel. Ao trocar a versão do Node.js, atualize os dois juntos.
 
 ```bash
 bun install
