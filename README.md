@@ -43,6 +43,8 @@ A planilha precisa ter as colunas `Nome` e `Celular`. `Sobrenome` é opcional. O
 
 O código do país `55` é incluído automaticamente quando necessário.
 
+Todo QR code que abre o WhatsApp (`wa.me` ou `whatsapp.com`) tem um ícone de pessoa no centro. Vale para contatos de planilha, contatos digitados e links do WhatsApp em TXT ou na aba **URL**. Esses códigos usam o nível de correção de erro mais alto (H), então o celular lê o código mesmo com o ícone. Os outros QR codes não têm ícone.
+
 ### TXT
 
 Use uma URL por linha. Linhas vazias e linhas iniciadas por `#` são ignoradas.
@@ -165,7 +167,7 @@ O pacote da Store não usa `electron-updater`, porque misturar o atualizador do 
 - React + TypeScript + Vite: interface.
 - shadcn/ui + Base UI: componentes acessíveis com o preset `b3a1Kd26S0`.
 - `read-excel-file`: leitura segura de planilhas XLSX.
-- `qrcode`: geração dos PNGs.
+- `qrcode`: cálculo dos módulos do QR code. O PNG é desenhado em `src/shared/qr-image.ts`, o mesmo código no app e na PWA.
 - `jszip`: criação do pacote ZIP.
 - `electron-builder` + NSIS: instalador `.exe`.
 - `electron-updater`: atualizações via GitHub Releases.

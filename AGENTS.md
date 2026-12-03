@@ -12,7 +12,8 @@
 
 ## Architecture boundaries
 
-- Keep filesystem, dialogs, QR generation and updater code in `src/main`.
+- Keep filesystem, dialogs and updater code in `src/main`.
+- Batch PNG rendering lives in `src/shared/qr-image.ts` and runs unchanged in main and in the PWA; keep it free of Node and DOM-only APIs.
 - Keep parsing rules shared in `src/shared`; browser-specific generation belongs in `src/renderer/src/platform`.
 - Keep the renderer browser-only. Never enable Node integration.
 - Expose only narrow, typed operations from `src/preload/index.ts`.

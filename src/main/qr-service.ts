@@ -3,7 +3,6 @@ import { mkdir, readFile, writeFile } from "node:fs/promises"
 import path from "node:path"
 
 import JSZip from "jszip"
-import QRCode from "qrcode"
 import readXlsxFile from "read-excel-file/node"
 
 import type {
@@ -13,6 +12,11 @@ import type {
   GenerationWarning,
   ManualContact,
 } from "../shared/contracts"
+import {
+  badgeIconForValue,
+  QR_IMAGE_SIZE,
+  renderQrPng,
+} from "../shared/qr-image"
 import {
   parseManualContactEntries,
   parseManualUrlEntries,
@@ -139,13 +143,13 @@ export async function processQrFiles({
   for (const [index, entry] of entries.entries()) {
     const filename = uniqueFilename(entry.filename, usedNames)
     const filePath = path.join(outputDirectory, filename)
-    const buffer = await QRCode.toBuffer(entry.value, {
-      type: "png",
-      errorCorrectionLevel: "M",
-      margin: 4,
-      width: 768,
-      color: { dark: "#111827", light: "#FFFFFF" },
-    })
+    const buffer = Buffer.from(
+      await renderQrPng(
+        entry.value,
+        QR_IMAGE_SIZE,
+        badgeIconForValue(entry.value),
+      ),
+    )
 
     await writeFile(filePath, buffer)
     zip.file(filename, buffer)

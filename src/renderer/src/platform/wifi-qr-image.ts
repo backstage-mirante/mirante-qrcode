@@ -1,5 +1,17 @@
 import QRCode from "qrcode"
 
+import {
+  insetSquare,
+  qrGeometry,
+  QR_BADGE_RADIUS_RATIO,
+  QR_DARK_COLOR,
+  QR_ICON_GRID,
+  QR_ICON_RATIO,
+  QR_ICON_STROKE,
+  QR_LIGHT_COLOR,
+  type PixelSquare,
+} from "@shared/qr-image"
+
 export const WIFI_QR_SIZES = [512, 1024, 2048, 4096] as const
 export type WifiQrSize = (typeof WIFI_QR_SIZES)[number]
 
@@ -10,22 +22,10 @@ export type WifiQrCenter =
   | { kind: "preset"; icon: WifiQrPresetIcon }
   | { kind: "image"; image: HTMLImageElement }
 
-const DARK_COLOR = "#111827"
-const LIGHT_COLOR = "#FFFFFF"
-/** Margem branca obrigatória da especificação do QR code, em módulos. */
-const QUIET_ZONE_MODULES = 4
-/**
- * Lado do selo central como fração do código. O selo cobre cerca de 5% da área,
- * bem abaixo dos 30% que o nível de correção H recupera.
- */
-const BADGE_RATIO = 0.22
-const ICON_RATIO = 0.7
+/** Uma imagem enviada pelo usuário pode ocupar mais do selo que um ícone de traço. */
 const IMAGE_RATIO = 0.8
-const BADGE_RADIUS_RATIO = 0.2
-const ICON_GRID = 24
-const ICON_STROKE = 2
 
-/** Traços dos ícones Tabler 3.46 (MIT), desenhados numa grade de 24 × 24. */
+/** Traços dos ícones Tabler (MIT), desenhados numa grade de 24 × 24. */
 const PRESET_ICON_PATHS = {
   wifi: [
     "M12 18l.01 0",
@@ -55,22 +55,16 @@ const PRESET_ICON_PATHS = {
   ],
 } satisfies Record<WifiQrPresetIcon, readonly string[]>
 
-interface Square {
-  x: number
-  y: number
-  side: number
-}
-
 function drawPresetIcon(
   context: CanvasRenderingContext2D,
   icon: WifiQrPresetIcon,
-  area: Square,
+  area: PixelSquare,
 ): void {
   context.save()
   context.translate(area.x, area.y)
-  context.scale(area.side / ICON_GRID, area.side / ICON_GRID)
-  context.strokeStyle = DARK_COLOR
-  context.lineWidth = ICON_STROKE
+  context.scale(area.side / QR_ICON_GRID, area.side / QR_ICON_GRID)
+  context.strokeStyle = QR_DARK_COLOR
+  context.lineWidth = QR_ICON_STROKE
   context.lineCap = "round"
   context.lineJoin = "round"
   for (const path of PRESET_ICON_PATHS[icon]) context.stroke(new Path2D(path))
@@ -80,7 +74,7 @@ function drawPresetIcon(
 function drawImage(
   context: CanvasRenderingContext2D,
   image: HTMLImageElement,
-  area: Square,
+  area: PixelSquare,
 ): void {
   // SVG sem largura e altura declaradas informa 0; nesse caso, ocupa o quadrado.
   const width = image.naturalWidth || 1
@@ -96,12 +90,6 @@ function drawImage(
   )
 }
 
-function inset(square: Square, ratio: number): Square {
-  const side = square.side * ratio
-  const offset = (square.side - side) / 2
-  return { x: square.x + offset, y: square.y + offset, side }
-}
-
 /** Desenha o QR code em um PNG quadrado de `size` pixels, com o selo central escolhido. */
 export async function renderWifiQrPng(
   payload: string,
@@ -112,9 +100,7 @@ export async function renderWifiQrPng(
     errorCorrectionLevel: center.kind === "none" ? "M" : "H",
   })
   const count = modules.size
-  const total = count + QUIET_ZONE_MODULES * 2
-  // Arredonda cada borda para o pixel inteiro: os módulos não ficam borrados em nenhuma resolução.
-  const edge = (module: number): number => Math.round((module * size) / total)
+  const { edge, badge } = qrGeometry(count, size)
 
   const canvas = document.createElement("canvas")
   canvas.width = size
@@ -122,45 +108,32 @@ export async function renderWifiQrPng(
   const context = canvas.getContext("2d")
   if (!context) throw new Error("O navegador não permitiu desenhar o QR code.")
 
-  context.fillStyle = LIGHT_COLOR
+  context.fillStyle = QR_LIGHT_COLOR
   context.fillRect(0, 0, size, size)
-  context.fillStyle = DARK_COLOR
+  context.fillStyle = QR_DARK_COLOR
   for (let row = 0; row < count; row += 1) {
     for (let column = 0; column < count; column += 1) {
       if (!modules.get(row, column)) continue
-      const x = edge(column + QUIET_ZONE_MODULES)
-      const y = edge(row + QUIET_ZONE_MODULES)
-      context.fillRect(
-        x,
-        y,
-        edge(column + QUIET_ZONE_MODULES + 1) - x,
-        edge(row + QUIET_ZONE_MODULES + 1) - y,
-      )
+      const x = edge(column)
+      const y = edge(row)
+      context.fillRect(x, y, edge(column + 1) - x, edge(row + 1) - y)
     }
   }
 
   if (center.kind !== "none") {
-    // `count` é sempre ímpar; um selo ímpar fica alinhado à grade de módulos.
-    const badgeModules = Math.round((count * BADGE_RATIO) / 2) * 2 + 1
-    const start = edge(QUIET_ZONE_MODULES + (count - badgeModules) / 2)
-    const badge: Square = {
-      x: start,
-      y: start,
-      side: edge(QUIET_ZONE_MODULES + (count + badgeModules) / 2) - start,
-    }
-    context.fillStyle = LIGHT_COLOR
+    context.fillStyle = QR_LIGHT_COLOR
     context.beginPath()
     context.roundRect(
       badge.x,
       badge.y,
       badge.side,
       badge.side,
-      badge.side * BADGE_RADIUS_RATIO,
+      badge.side * QR_BADGE_RADIUS_RATIO,
     )
     context.fill()
     if (center.kind === "preset")
-      drawPresetIcon(context, center.icon, inset(badge, ICON_RATIO))
-    else drawImage(context, center.image, inset(badge, IMAGE_RATIO))
+      drawPresetIcon(context, center.icon, insetSquare(badge, QR_ICON_RATIO))
+    else drawImage(context, center.image, insetSquare(badge, IMAGE_RATIO))
   }
 
   return new Promise((resolve, reject) => {
